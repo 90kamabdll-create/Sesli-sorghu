@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<!-- saved from url=(0061)file:///C:/Users/farhad.babayev/Downloads/voice-survey_5.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Voice Survey</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #111;
+    color: #fff;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  /* ── TOP PANEL ─────────────────────────────────────────── */
+  #top-panel {
+    background: #1a1a1a;
+    padding: 16px 20px 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #333;
+  }
+
+  #question-label {
+    font-size: 13px;
+    color: #888;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  #question-text {
+    font-size: 17px;
+    font-weight: 500;
+    color: #fff;
+    line-height: 1.4;
+    margin-bottom: 12px;
+    min-height: 48px;
+  }
+
+  #audio-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #play-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #2a7a4a;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #play-btn:active { transform: scale(0.95); }
+
+  #progress-wrap {
+    flex: 1;
+    height: 6px;
+    background: #333;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  #progress-bar {
+    height: 100%;
+    background: #2a7a4a;
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  #time-display {
+    font-size: 12px;
+    color: #888;
+    min-width: 38px;
+    text-align: right;
+  }
+
+  /* ── STATUS BAR ────────────────────────────────────────── */
+  #status-bar {
+    background: #1a1a1a;
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #222;
+  }
+
+  #status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #444;
+    flex-shrink: 0;
+  }
+
+  #status-dot.listening { background: #e74c3c; animation: pulse 1s infinite; }
+  #status-dot.playing   { background: #2ecc71; animation: pulse 1.5s infinite; }
+  #status-dot.done      { background: #f39c12; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  #status-text {
+    font-size: 14px;
+    color: #aaa;
+    flex: 1;
+  }
+
+  #step-counter {
+    font-size: 13px;
+    color: #666;
+  }
+
+  /* ── BUTTONS ───────────────────────────────────────────── */
+  #btn-row {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .big-btn {
+    flex: 1;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: filter 0.1s;
+  }
+
+  .big-btn:active { filter: brightness(0.85); }
+
+  #btn-left  { background: #1a6b35; }
+  #btn-right { background: #7a1a1a; }
+
+  .btn-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+  }
+
+  #btn-left  .btn-icon { background: rgba(255,255,255,0.12); }
+  #btn-right .btn-icon { background: rgba(255,255,255,0.12); }
+
+  .btn-label { font-size: 16px; text-align: center; padding: 0 12px; opacity: 0.9; }
+  .btn-hint  { font-size: 13px; opacity: 0.55; text-align: center; padding: 0 12px; }
+
+  /* ── TRANSCRIPT AREA ───────────────────────────────────── */
+  #transcript-box {
+    background: #1a1a1a;
+    border-top: 1px solid #222;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: #888;
+    min-height: 44px;
+    flex-shrink: 0;
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  /* ── FINISH SCREEN ─────────────────────────────────────── */
+  #finish-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0d2b1a;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 40px;
+    text-align: center;
+    z-index: 100;
+  }
+
+  #finish-screen.show { display: flex; }
+
+  #finish-icon { font-size: 64px; }
+
+  #finish-title {
+    font-size: 26px;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  #finish-sub {
+    font-size: 15px;
+    color: #aaa;
+    line-height: 1.6;
+  }
+
+  #download-btn {
+    margin-top: 12px;
+    padding: 16px 36px;
+    background: #2a7a4a;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  #download-btn:active { filter: brightness(0.85); }
+
+  /* ── INTRO SCREEN ──────────────────────────────────────── */
+  #intro-screen {
+    position: fixed;
+    inset: 0;
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 40px;
+    text-align: center;
+    z-index: 200;
+  }
+
+  #intro-screen.hide { display: none; }
+
+  #intro-title { font-size: 26px; font-weight: 500; color: #fff; }
+  #intro-sub   { font-size: 15px; color: #aaa; line-height: 1.7; }
+
+  #start-btn {
+    padding: 20px 48px;
+    background: #2a7a4a;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  #name-input {
+    padding: 14px 18px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #222;
+    color: #fff;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     CONFIGURATION — EDIT THIS SECTION
+     ══════════════════════════════════════════════════════════ -->
+<script>
+const CONFIG = {
+
+  surveyTitle: "Səs Sorğusu",
+
+  /*
+   * SƏS FAYLLAR — burada əlavə et, sil və ya sıranı dəyişdir.
+   * Hər sətir: { label: "Ekranda görünəcək ad", src: "audio/fayl_adi.mp3" }
+   * "audio/" qovluğu HTML faylının yanında olmalıdır.
+   *
+   * QEYD: naviqasiya_ready.mp3.ogg faylı .ogg formatındadır —
+   *        brauzerlər hər iki formatı oxuyur, problem olmaz.
+   *
+   * Giriş/qaydalar hissəsi (cavab tələb etmir — istifadəçi dinləyib keçir):
+   */
+  questions: [
+    { label: "...",              src: "audio/beep.mp3" },
+    { label: "Naviqasiya",      src: "audio/naviqasiya_ready.mp3" },
+    { label: "Giriş",           src: "audio/0_giris_ready.mp3" },
+    { label: "Qaydalar",        src: "audio/1_qayda_ready.mp3" },
+    { label: "Adınız",          src: "audio/2_ad_ready.mp3" },
+    { label: "Telefon nömrəsi", src: "audio/3_tel_ready.mp3" },
+    { label: "Sual 1",          src: "audio/sual1_ready.mp3" },
+    { label: "Sual 2",          src: "audio/sual2_ready.mp3" },
+    { label: "Sual 3",          src: "audio/sual3_ready.mp3" },
+    { label: "Sual 4",          src: "audio/sual4_ready.mp3" },
+    { label: "Sual 5",          src: "audio/sual5_ready.mp3" },
+    { label: "Sual 6",          src: "audio/sual6_ready.mp3" },
+    { label: "Sual 7",          src: "audio/sual7_ready.mp3" },
+    { label: "Sual 8",          src: "audio/sual8_ready.mp3" },
+    { label: "Sual 9",          src: "audio/sual9_ready.mp3" },
+    { label: "Sual 10",         src: "audio/sual10_ready.mp3" },
+    { label: "Sual 11",         src: "audio/sual11_ready.mp3" },
+    { label: "Sual 12",         src: "audio/sual12_ready.mp3" },
+    { label: "Sual 13",         src: "audio/sual13_ready.mp3" },
+    { label: "Sual 14",         src: "audio/sual14_ready.mp3" },
+    { label: "Sual 15",         src: "audio/sual15_ready.mp3" },
+    { label: "Son",             src: "audio/son_ready.mp3" },
+  ],
+
+  /*
+   * GOOGLE SHEETS INTEGRATION
+   * Steps:
+   *  1. Create a Google Sheet with a header row.
+   *  2. In Apps Script (Extensions → Apps Script), paste the
+   *     doPost() function from the bottom of this file's comments.
+   *  3. Deploy as a Web App (Execute as: Me, Who has access: Anyone).
+   *  4. Paste the deployment URL below.
+   *
+   * Leave empty ("") to skip Google Sheets and only export locally.
+   */
+  googleScriptUrl: "https://script.google.com/macros/s/AKfycbwlfQPIJKeeQmChIP7VTzSoYcL60rPwhX2-EIVgdWuy5vjZrVgGNS9b3bgBgr4YXrqP/exec",
+
+  /*
+   * SPEECH RECOGNITION LANGUAGE
+   * Examples: "az-AZ" (Azerbaijani), "tr-TR" (Turkish),
+   *           "en-US", "ru-RU", "ar-SA"
+   */
+  speechLang: "tr-TR",
+
+
+
+};
+</script>
+<!-- ══════════════════════════════════════════════════════════ -->
+
+
+
+
+<!-- START SCREEN -->
+<audio id="main-audio" preload="auto"></audio>
+
+<div id="start-screen" style="
+  position: fixed; inset: 0; z-index: 999;
+  background: #1a4a7a;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 32px; padding: 40px; text-align: center;">
+  <div style="font-size: 28px; font-weight: 500; color: #fff; line-height: 1.4;">
+    Səsli Sorğuya<br>Xoş Gəlmisiniz
+  </div>
+  <div style="font-size: 16px; color: rgba(255,255,255,0.7); line-height: 1.7;">
+    Başlamaq üçün aşağıdakı düyməyə toxunun
+  </div>
+  <button id="start-big-btn" style="
+      width: 200px; height: 200px; border-radius: 50%;
+      background: #2196F3; border: 4px solid rgba(255,255,255,0.3);
+      color: #fff; font-size: 20px; font-weight: 500;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      -webkit-tap-highlight-color: transparent;" ontouchstart="beginSurvey(event)" onmousedown="beginSurvey(event)">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="white">
+      <path d="M8 5v14l11-7z"></path>
+    </svg>
+    <span>Başla</span>
+  </button>
+  <div style="font-size: 13px; color: rgba(255,255,255,0.5); line-height: 1.6;">
+    Mikrofon icazəsi soruşulacaq<br>Zəhmət olmasa "İcazə ver" seçin
+  </div>
+</div>
+
+<!-- MAIN SURVEY UI -->
+<div id="top-panel">
+  <div id="question-label">Question</div>
+  <div id="question-text">Loading…</div>
+  <div id="audio-bar">
+    <button id="play-btn" onclick="replayAudio()" aria-label="Replay question">▶</button>
+    <div id="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="time-display">0:00</div>
+  </div>
+</div>
+
+<div id="status-bar">
+  <div id="status-dot"></div>
+  <div id="status-text">Ready</div>
+  <div id="step-counter">1 / 22</div>
+</div>
+
+<div id="btn-row">
+  <button class="big-btn" id="btn-left" ontouchstart="startRecording()" onmousedown="startRecording()" aria-label="Record answer">
+    <div class="btn-icon">●</div>
+    <div class="btn-label">Record answer</div>
+    <div class="btn-hint">Touch and speak</div>
+  </button>
+  <button class="big-btn" id="btn-right" ontouchstart="stopAndNext()" onmousedown="stopAndNext()" aria-label="Stop and next question">
+    <div class="btn-icon">▶▶</div>
+    <div class="btn-label">Next question</div>
+    <div class="btn-hint">Touch to continue</div>
+  </button>
+</div>
+
+<div id="transcript-box">Your spoken answer will appear here…</div>
+
+<!-- FINISH SCREEN -->
+<div id="finish-screen">
+  <div id="finish-icon" style="font-size:72px;">✓</div>
+  <div id="finish-title" style="font-size:26px; font-weight:500; color:#fff; text-align:center;">Sorğu tamamlandı!</div>
+  <div id="finish-sub" style="font-size:16px; color:#aaa; text-align:center; line-height:1.7;">
+    Cavablarınız qeydə alındı.<br>Vaxtınıza görə təşəkkür edirik!
+  </div>
+  <div id="send-status" style="margin-top:16px; font-size:14px; color:#2ecc71; text-align:center;"></div>
+</div>
+
+
+<script>
+/* ──────────────────────────────────────────────────────────
+   STATE
+   ────────────────────────────────────────────────────────── */
+let currentQ      = 0;
+let answers       = [];
+let isRecording   = false;
+let respondentId  = "";
+let audio         = null;
+let recognition   = null;
+let currentTranscript = "";
+
+/* ──────────────────────────────────────────────────────────
+   INIT
+   ────────────────────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('step-counter').textContent = `1 / ${CONFIG.questions.length}`;
+  setupSpeechRecognition();
+});
+
+function beginSurvey(event) {
+  if (event) event.preventDefault();
+  const startScreen = document.getElementById('start-screen');
+  if (!startScreen || startScreen.style.display === 'none') return;
+
+  audio = document.getElementById('main-audio');
+  setupAudioListeners();
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  respondentId = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+                 '_' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
+  currentQ = 0;
+  currentTranscript = "";
+  answers[0] = answers[0] || "";
+
+  const q = CONFIG.questions[0];
+  document.getElementById('question-label').textContent = `Səs 1 / ${CONFIG.questions.length}`;
+  document.getElementById('question-text').textContent  = q.label;
+  document.getElementById('step-counter').textContent   = `1 / ${CONFIG.questions.length}`;
+  document.getElementById('transcript-box').textContent = 'Cavabınız burada görünəcək…';
+  document.getElementById('progress-bar').style.width   = '0%';
+  document.getElementById('time-display').textContent   = '0:00';
+
+  audio.src = q.src;
+  audio.play().then(() => {
+    setStatus('playing', 'Səs çalınır…');
+    startScreen.style.display = 'none';
+  }).catch(() => {
+    startScreen.style.display = 'none';
+    setStatus('ready', 'Səsi eşitmək üçün play düyməsinə toxunun.');
+    document.getElementById('play-btn').innerHTML = '&#9654;';
+  });
+
+  if (recognition) {
+    try { recognition.start(); recognition.stop(); } catch(ex) {}
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   AUDIO
+   ────────────────────────────────────────────────────────── */
+function setupAudioListeners() {
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('time-display').textContent = fmtTime(audio.currentTime);
+  });
+  audio.addEventListener('ended', () => {
+    if (currentQ === 0) {
+      loadQuestion(1);
+      return;
+    }
+    setStatus('ready', 'Cavab vermək üçün yaşıl düyməyə toxunun.');
+    document.getElementById('status-dot').className = '';
+    document.getElementById('play-btn').innerHTML = '&#9654;';
+  });
+  audio.addEventListener('play', () => {
+    setStatus('playing', 'Səs çalınır…');
+    document.getElementById('play-btn').innerHTML = '&#9646;&#9646;';
+  });
+  audio.addEventListener('error', () => {
+    if (currentQ === 0) {
+      loadQuestion(1);
+      return;
+    }
+    setStatus('ready', 'Səs faylı açılmadı. Play düyməsinə toxunun.');
+    document.getElementById('play-btn').innerHTML = '&#9654;';
+  });
+}
+
+function loadQuestion(index) {
+  if (index >= CONFIG.questions.length) { finishSurvey(); return; }
+  currentQ = index;
+  currentTranscript = "";
+  answers[index] = answers[index] || "";
+
+  const q = CONFIG.questions[index];
+  document.getElementById('question-label').textContent = `Səs ${index + 1} / ${CONFIG.questions.length}`;
+  document.getElementById('question-text').textContent  = q.label;
+  document.getElementById('step-counter').textContent   = `${index + 1} / ${CONFIG.questions.length}`;
+  document.getElementById('transcript-box').textContent = 'Cavabınız burada görünəcək…';
+  document.getElementById('progress-bar').style.width   = '0%';
+  document.getElementById('time-display').textContent   = '0:00';
+
+  audio.pause();
+  audio.currentTime = 0;
+  audio.src = q.src;
+  audio.load();
+
+  audio.play().then(() => {
+    setStatus('playing', 'Səs çalınır…');
+  }).catch(() => {
+    setStatus('ready', 'Səsi eşitmək üçün play düyməsinə toxunun.');
+    document.getElementById('play-btn').innerHTML = '&#9654;';
+  });
+}
+
+function replayAudio() {
+  if (audio.paused) {
+    audio.play();
+  } else {
+    audio.pause();
+    document.getElementById('play-btn').innerHTML = '&#9654;';
+    setStatus('ready', 'Paused. Touch green to record.');
+  }
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+/* ──────────────────────────────────────────────────────────
+   SPEECH RECOGNITION
+   ────────────────────────────────────────────────────────── */
+function setupSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    console.warn("Speech Recognition not supported.");
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang           = CONFIG.speechLang;
+  recognition.continuous     = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let finalTranscript = "";
+  let restartTimer    = null;
+
+  recognition.onstart = () => {
+    finalTranscript = "";
+    currentTranscript = "";
+  };
+
+  recognition.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        finalTranscript += t + " ";
+      } else {
+        interim = t;
+      }
+    }
+    currentTranscript = finalTranscript;
+    const display = (finalTranscript + interim).trim();
+    document.getElementById('transcript-box').textContent = display || "Danışın…";
+
+    if (restartTimer) clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => {
+      if (isRecording && recognition) {
+        try { recognition.stop(); } catch(ex) {}
+      }
+    }, 8000);
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    if (e.error === 'network') {
+      setStatus('listening', 'Şəbəkə xətası, yenidən cəhd edilir…');
+    }
+  };
+
+  recognition.onend = () => {
+    if (restartTimer) clearTimeout(restartTimer);
+    if (isRecording) {
+      currentTranscript = finalTranscript.trim();
+      setTimeout(() => {
+        if (isRecording) {
+          finalTranscript = currentTranscript + " ";
+          try { recognition.start(); } catch(ex) {}
+        }
+      }, 200);
+    }
+  };
+}
+
+/* ──────────────────────────────────────────────────────────
+   RECORDING CONTROLS
+   ────────────────────────────────────────────────────────── */
+function startRecording() {
+  if (isRecording) return;
+  if (currentQ === 0) return;
+  audio.pause();
+  isRecording = true;
+  currentTranscript = "";
+  document.getElementById('transcript-box').textContent = "Mikrofon hazırlanır…";
+  setStatus('listening', 'Danışın — cavabınız yazılır');
+  document.getElementById('status-dot').className = 'listening';
+  setTimeout(() => {
+    if (recognition && isRecording) {
+      try { recognition.start(); } catch(ex) {}
+    }
+  }, 400);
+}
+
+let isTransitioning = false;
+
+function stopAndNext() {
+  if (isTransitioning) return;
+  isTransitioning = true;
+
+  const nextIndex = currentQ + 1;
+
+  if (isRecording) {
+    isRecording = false;
+    if (recognition) {
+      try { recognition.stop(); } catch(ex) {}
+    }
+    setTimeout(() => {
+      answers[currentQ] = currentTranscript.trim() || "(cavabsiz)";
+    }, 300);
+    setStatus('ready', 'Cavab saxlanildi.');
+    document.getElementById('status-dot').className = '';
+    setTimeout(() => {
+      isTransitioning = false;
+      if (nextIndex >= CONFIG.questions.length) { finishSurvey(); return; }
+      currentQ = nextIndex;
+      currentTranscript = "";
+      answers[nextIndex] = answers[nextIndex] || "";
+      const q = CONFIG.questions[nextIndex];
+      document.getElementById('question-label').textContent = `Ses ${nextIndex + 1} / ${CONFIG.questions.length}`;
+      document.getElementById('question-text').textContent  = q.label;
+      document.getElementById('step-counter').textContent   = `${nextIndex + 1} / ${CONFIG.questions.length}`;
+      document.getElementById('transcript-box').textContent = 'Cavabiniz burada gorunecek...';
+      document.getElementById('progress-bar').style.width   = '0%';
+      document.getElementById('time-display').textContent   = '0:00';
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = q.src;
+      audio.load();
+      audio.play().then(() => {
+        setStatus('playing', 'Ses calinir...');
+      }).catch(() => {
+        setStatus('ready', 'Ses ucun play duymesinə toxunun.');
+        document.getElementById('play-btn').innerHTML = '&#9654;';
+      });
+    }, 300);
+  } else {
+    audio.pause();
+    answers[currentQ] = answers[currentQ] || "(kecildi)";
+    setStatus('ready', 'Kecildi.');
+    document.getElementById('status-dot').className = '';
+    if (nextIndex >= CONFIG.questions.length) {
+      setTimeout(() => { isTransitioning = false; finishSurvey(); }, 300);
+      return;
+    }
+    currentQ = nextIndex;
+    currentTranscript = "";
+    answers[nextIndex] = answers[nextIndex] || "";
+    const q = CONFIG.questions[nextIndex];
+    document.getElementById('question-label').textContent = `Ses ${nextIndex + 1} / ${CONFIG.questions.length}`;
+    document.getElementById('question-text').textContent  = q.label;
+    document.getElementById('step-counter').textContent   = `${nextIndex + 1} / ${CONFIG.questions.length}`;
+    document.getElementById('transcript-box').textContent = 'Cavabiniz burada gorunecek...';
+    document.getElementById('progress-bar').style.width   = '0%';
+    document.getElementById('time-display').textContent   = '0:00';
+    audio.currentTime = 0;
+    audio.src = q.src;
+    audio.load();
+    audio.play().then(() => {
+      setStatus('playing', 'Ses calinir...');
+    }).catch(() => {
+      setStatus('ready', 'Ses ucun play duymesinə toxunun.');
+      document.getElementById('play-btn').innerHTML = '&#9654;';
+    });
+    setTimeout(() => { isTransitioning = false; }, 500);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   STATUS HELPER
+   ────────────────────────────────────────────────────────── */
+function setStatus(type, msg) {
+  document.getElementById('status-text').textContent = msg;
+  const dot = document.getElementById('status-dot');
+  dot.className = type === 'listening' ? 'listening' : type === 'playing' ? 'playing' : '';
+}
+
+/* ──────────────────────────────────────────────────────────
+   FINISH
+   ────────────────────────────────────────────────────────── */
+function finishSurvey() {
+  audio.pause();
+  if (recognition) try { recognition.stop(); } catch(ex) {}
+
+  document.getElementById('finish-screen').classList.add('show');
+
+  const payload = {
+    respondent: respondentId,
+    timestamp:  new Date().toISOString(),
+    answers:    CONFIG.questions.map((q, i) => ({
+      question: q.label,
+      answer:   answers[i] || "(cavabsiz)"
+    }))
+  };
+
+  localStorage.setItem('survey_' + respondentId, JSON.stringify(payload));
+
+  if (CONFIG.googleScriptUrl) {
+    const statusEl = document.getElementById('send-status');
+    statusEl.textContent = 'Göndərilir…';
+    fetch(CONFIG.googleScriptUrl, {
+      method: 'POST',
+      mode:   'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload)
+    }).then(() => {
+      statusEl.textContent = '';
+      document.getElementById('finish-sub').textContent = 'Cavablarınız qeydə alındı. Vaxtınıza görə təşəkkür edirik!';
+    }).catch(() => {
+      statusEl.style.color = '#e74c3c';
+      statusEl.textContent = 'Göndərmə xətası. Zəhmət olmasa internet bağlantınızı yoxlayın.';
+    });
+  } else {
+    document.getElementById('send-status').textContent = 'Cavablar saxlanıldı.';
+  }
+}
+
+
+</script>
+
+<!--
+════════════════════════════════════════════════════════════════
+  GOOGLE APPS SCRIPT — paste this into your Apps Script editor
+  (Extensions → Apps Script in your Google Sheet)
+════════════════════════════════════════════════════════════════
+
+function doPost(e) {
+  try {
+    var data       = JSON.parse(e.postData.contents);
+    var sheet      = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var respondent = data.respondent || "Unknown";
+    var answers    = data.answers;   // [{question, answer}, ...]
+    var timestamp  = data.timestamp;
+
+    // Build column header if this is the first respondent
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (headers[0] !== "Question") {
+      sheet.getRange(1, 1).setValue("Question");
+    }
+
+    // Find or create respondent column
+    var colIndex = -1;
+    for (var i = 1; i < headers.length; i++) {
+      if (headers[i] === respondent) { colIndex = i + 1; break; }
+    }
+    if (colIndex === -1) {
+      colIndex = sheet.getLastColumn() + 1;
+      sheet.getRange(1, colIndex).setValue(respondent);
+    }
+
+    // Write question labels in column A and answers in respondent column
+    answers.forEach(function(item, idx) {
+      var row = idx + 2;
+      sheet.getRange(row, 1).setValue(item.question);
+      sheet.getRange(row, colIndex).setValue(item.answer);
+    });
+
+    // Optionally write timestamp in row below answers
+    var lastRow = answers.length + 2;
+    sheet.getRange(lastRow, 1).setValue("Submitted at");
+    sheet.getRange(lastRow, colIndex).setValue(timestamp);
+
+    return ContentService.createTextOutput(JSON.stringify({status:"ok"}))
+           .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({status:"error", msg: err.toString()}))
+           .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+════════════════════════════════════════════════════════════════
+-->
+
+
+
+</body></html>
